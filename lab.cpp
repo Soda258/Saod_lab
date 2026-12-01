@@ -3,32 +3,9 @@
 #include <cstring>
 #include <cmath>
 #include <cstdio>
-#include <iconv.h>
 #include <cctype>
 
 using namespace std;
-int amount = 0;
-
-/*string codir(const char* src, int maxLen) {
-    iconv_t cd = iconv_open("UTF-8", "CP866");
-
-    if (cd == (iconv_t)-1) return string(src);
-
-    char inb[256];
-    strncpy(inb, src, maxLen);
-    inb[maxLen] = '\0';
-
-    char outb[1024] = {0};
-    char* pin = inb;
-    char* pout = outb;
-    size_t inleft = strlen(inb);
-    size_t outleft = sizeof(outb) - 1;
-
-    iconv(cd, &pin, &inleft, &pout, &outleft);
-    iconv_close(cd);
-
-    return string(outb);
-}*/
 
 struct Book{
     char author[12];
@@ -51,6 +28,10 @@ struct Tree{
     int balance;
 };
 
+struct tle{
+    spis *head;
+    spis *tail;};
+
 Tree *createNode(Book *data){
     Tree *newTree = (Tree*)malloc(sizeof(Tree));
     newTree->data = data;
@@ -61,22 +42,16 @@ Tree *createNode(Book *data){
     return newTree;
 }
 
-
-struct tle{
-    spis *head;
-    spis *tail;
-};
-
 char* surname(char* ifo){
     int n = (int)strlen(ifo);
-    int end = n -1;
-    while(end >= 0 && isspace((unsigned char)ifo[end])) end--;
-    if(end < 0) return ifo;
+    int end = n - 1;
+    while(end >= 0 && isspace((unsigned char)ifo[end])){end--;}
+    if(end < 0){return ifo;}
 
     ifo[end + 1] = '\0';
 
     int i = end;
-    while(i >= 0 && !isspace((unsigned char)ifo[i])) i--;
+    while(i >= 0 && !isspace((unsigned char)ifo[i])){i--;}
     return ifo+i+1;
 }
 
@@ -88,20 +63,13 @@ void prnt(spis *head){
     cout << "\n   Author       | Title                            | Publisher        | Year | Pages" << endl;
     cout << "----------------+----------------------------------+------------------+------+------" << endl;
     while((i++) < 4000){
-        //string a = codir(p->author, 12);
-        //string t = codir(p->title, 32);
-        //string pub = codir(p->publisher, 16);
-        //printf("%d) %-12s | %-32s | %-16s | %4hd | %4hd\n", i,
-              // a.c_str(), t.c_str(), pub.c_str(), p->year, p->pages);
         printf("%d) %-12s | %-32s | %-16s | %4hd | %4hd\n",i,
                p->data->author, p->data->title, p->data->publisher, p->data->year, p->data->pages);
         p=p->next;
         if(i%20==0){
             cout << "Продолжить? (1/0): ";
             cin >> g;
-            if(g==0){
-                break;
-            }
+            if(g==0){break;}
         }
     }
 }
@@ -120,21 +88,18 @@ spis *DigitalSort(spis *&S){
 
                 Q[g].tail ->next = p;
                 Q[g].tail = p;              
-                p=p->next;
-            }
+                p=p->next;}
             p=(spis*)&S;
             for(int i = 0; i < 256; i++){
                 if(Q[i].tail != (spis*)&Q[i].head){
                     p->next = Q[i].head;
-                    p=Q[i].tail;
-                }
+                    p=Q[i].tail;}
             }
-            p->next = NULL;
-        }
+            p->next = NULL;}
         return S;
     }
 
-spis *makeSpis(Book a[], int n){
+spis *spisFormer(Book a[], int n){
     spis *head, *p;
     head = new spis;
     head->next = 0;
@@ -143,53 +108,59 @@ spis *makeSpis(Book a[], int n){
         p = new spis;
         p->data = &a[i];
         p->next = head;
-        head = p;
-    }
+        head = p;}
     return head;
 }
 
-void binSearchList(spis *head){
-    spis *p;
-    int i = 1;
-    p = head->next;
-    for(p = head->next; p; p=p->next, i++){cout << i << ") " << p->data->title << endl;}
-}
+spis* binSearch(spis *head, Book** a, int L, int R, const char* fam2){
 
-spis* binSearch(spis *head, Book** a, int R, const char* fam2){
-    char fam[4];
-    strncpy(fam, fam2, 3);
-    fam[3] = '\0';
-    int i;
-    char* b[4000];
-    for(i = 0; i < 4000; i++){ b[i] = surname(a[i]->title);  }
-    int L = 0;
-    int m;
+    static char fam[4];
+    static char* b[4000];
+    static bool d = false;
 
-    while(L < R){
-        m = (L + R) / 2;
-        //printf("%s %s\n", b[m], fam);
-        if(strncmp(b[m], fam,3) < 0){ L = m + 1; }
-        else{R = m;}
-    }
+    if(!d){
+        strncpy(fam, fam2, 3);
+        fam[3] = '\0';
+        for(int i = 0; i < 4000; i++){b[i] = surname(a[i]->title);}
+        d = true;}
 
-    if(R < 4000 && strncmp(b[R], fam,3) == 0){
-        spis *result = nullptr;
-        spis *tail = nullptr;
+    if(L >= R){return nullptr;}
 
-        for(int k = R; k < 4000 && strncmp(b[k], fam,3) == 0; k++){
-            spis *node = new spis;
-            node->data = a[k];
-            node->next = nullptr;
+    int m = L + (R - L) / 2;
+    int cmp = strncmp(b[m], fam, 3);
 
-            if(!result){result = node; tail = node;}
-            else{tail->next = node; tail = node;}
+    spis *result = nullptr;
+    spis *tail   = nullptr;
+
+    if(cmp == 0){
+        result = new spis;
+        result->data = a[m];
+        result->next = nullptr;
+        tail = result;}
+
+    if(cmp >= 0){
+        spis *l_res = binSearch(head, a, L, m, fam2);
+        if(l_res){
+            spis *lt = l_res;
+            while(lt->next) lt = lt->next;
+            lt->next = result;
+            result = l_res;
+            if(!tail){tail = lt;}
         }
-        return result;
     }
-    else{
-        cout << "no" << endl;
-        return nullptr;
+    if(cmp <= 0){
+        spis *r_res = binSearch(head, a, m + 1, R, fam2);
+        if(r_res){
+            if(!result){result = r_res;}
+            else{
+                spis *rt = r_res;
+                while(rt->next) rt = rt->next;
+                rt->next = nullptr;
+                tail->next = r_res;}
+        }
     }
+
+    return result;
 }
 
 Tree *LLturn(Tree *p){
@@ -205,15 +176,12 @@ Tree *LLturn(Tree *p){
 Tree *LRturn(Tree *p){
     Tree *q = p->left;
     Tree *r = q->right;
-
     if(r->balance < 0){p->balance = 1;}
     else{p->balance = 0;}
 
     if(r->balance > 0){q->balance = -1;}
     else{q->balance = 0;}
- 
     r->balance = 0;
-
     p->left = r->right;
     q->right = r->left;
     r->left =  q;
@@ -235,15 +203,12 @@ Tree *RRturn(Tree *p){
 Tree *RLturn(Tree *p){
     Tree *q = p->right;
     Tree *r = q->left;
-
     if(r->balance > 0){p->balance = -1;}
     else{p->balance = 0;}
 
     if(r->balance < 0){q->balance = 1;}
     else{q->balance = 0;}
- 
     r->balance = 0;
-
     p->right = r->left;
     q->left = r->right;
     r->left =  p;
@@ -256,8 +221,7 @@ Tree *InsertAVLTree(Tree *p, Book *data, int *grown){
     if(p==NULL){
         Tree *newNode = createNode(data);
         *grown = true;
-        return newNode;
-    }
+        return newNode;}
 
     if(p->data->year > data->year){
         p->left = InsertAVLTree(p->left, data, grown);
@@ -282,13 +246,11 @@ Tree *InsertAVLTree(Tree *p, Book *data, int *grown){
                 *grown = false;}
             else if(p->balance == 0){
                 p->balance = 1;
-                *grown = true;
-            }
+                *grown = true;}
             else{
                 if(p->right->balance > 0){p = RRturn(p);}
                 else{p = RLturn(p);}
-                *grown = false;
-            }
+                *grown = false;}
         } 
     }
     else{
@@ -299,7 +261,7 @@ Tree *InsertAVLTree(Tree *p, Book *data, int *grown){
         if(p->mid == NULL){p->mid = m;}
         else{
             spis *cur = p->mid;
-            while (cur->next) cur = cur->next;
+            while(cur->next){cur = cur->next;}
             cur->next = m;}
         *grown = false;}
 
@@ -308,13 +270,12 @@ Tree *InsertAVLTree(Tree *p, Book *data, int *grown){
 
 Tree *InsertAVL(Tree *root, Book *data){
     int grown = false;
-    return InsertAVLTree(root, data, &grown);
-}
+    return InsertAVLTree(root, data, &grown);}
 
-void printLR_2(Tree *root, int &i, int &c){
+void printLR(Tree *root, int &i, int &c){
     if(root == NULL || c==0){return;}
 
-    printLR_2(root->left, i, c);
+    printLR(root->left, i, c);
     if(c==0){return;}
 
     printf("%-12s | %-32s | %-16s | %4hd | %4hd\n",
@@ -334,24 +295,18 @@ void printLR_2(Tree *root, int &i, int &c){
         if(i % 20 == 0){
             cout << "Продолжить? (1/0): ";
             cin >> c;
-            if (c == 0) {return;}
+            if(c == 0){return;}
         }
     }
 
-    printLR_2(root->right, i, c);
+    printLR(root->right, i, c);
 }
 
-void printLR(Tree *root) {
-    int i = 0;
-    int c = 1;
-    printLR_2(root, i, c);
-}
 
 void searchTree(Tree* root, int year) {
-    if (root == nullptr) {
-        std::cout << "House with  " << year << " not found.\n";
-        return;
-    }
+    if(root == nullptr){
+        cout << "Needed book in " << year << "year not found.\n";
+        return;}
 
     if (year == root->data->year){
         int counter = 1;
@@ -361,26 +316,32 @@ void searchTree(Tree* root, int year) {
         printf("%d) %-12s | %-32s | %-16s | %4hd | %4hd\n",counter++,
                p->author, p->title, p->publisher, p->year, p->pages);
 
-        for (spis* curr = root->mid; curr != nullptr; curr = curr->next) {
+        for(spis* curr = root->mid; curr != nullptr; curr = curr->next){
             Book* p_mid = curr->data;
             printf("%d) %-12s | %-32s | %-16s | %4hd | %4hd\n",counter++,
                p_mid->author, p_mid->title, p_mid->publisher, p_mid->year, p_mid->pages);
         }
     }
-    else if (year < root->data->year) {
-        searchTree(root->left, year);
-    }
-    else {
-        searchTree(root->right, year);
-    }
+    else if (year < root->data->year) {searchTree(root->left, year);}
+    else{searchTree(root->right, year);}
 }
+
+int compInd(const void *a, const void *b, double *P){
+    int idx1 = *(int*)a;
+    int idx2 = *(int*)b;
+    if (P[idx1] < P[idx2]){return 1;}
+    if (P[idx1] > P[idx2]){return -1;}
+    return 0;}
+
+double *global_P; 
+int compSwap(const void *a, const void *b){return compInd(a, b, global_P);}
 
 int main(){
     FILE *fp;
     fp = fopen("testBase1.dat", "rb");
     Book a[4000]={0};
     fread((Book *)a, sizeof(Book), 4000, fp);
-    spis *head = makeSpis(a,4000);
+    spis *head = spisFormer(a,4000);
     spis *p = head;
     Book** b = new Book*[4000];    
 
@@ -395,20 +356,140 @@ int main(){
     char key[64];
     cin >> key;
     key[3]='\0';
-    spis *found = binSearch(p2, b, 4000, key);
-    //if(found){prnt(found);}
-
+    spis *found = binSearch(p2, b, 0, 4000, key);
     Tree *rootAVL = NULL;
     for(spis *q = found; q != NULL; q = q->next){
         rootAVL = InsertAVL(rootAVL, q->data);}
     
     printf("\nAVL:\n");
-    printLR(rootAVL);
+    int i = 0, c = 1;
+    printLR(rootAVL, i, c);
     int yearKey;
     cout << "Poisk po derevu (year):";
     cin >> yearKey;
-
     searchTree(rootAVL, yearKey);
+    cout << "Кодирование:";
+    int f;
+    cin >> f;
+    
+    rewind(fp);
+    unsigned long long counts[256] = {0};
+    unsigned long long total_chars = 0;
+    int ch;
+    while((ch = fgetc(fp)) != EOF){
+        counts[(unsigned char)ch]++;
+        total_chars++;}
+    
+    int uniqueNum = 0;
+    for(int i = 0; i < 256; i++){if(counts[i] > 0) uniqueNum++;}
+
+    int *chr = (int*)malloc(uniqueNum * sizeof(int));
+    double *P = (double*)malloc(uniqueNum * sizeof(double));
+    int *L = (int*)malloc(uniqueNum * sizeof(int));
+    char **codes = (char**)malloc(uniqueNum * sizeof(char*));
+    int idx = 0;
+    for(int i = 0; i < 256; i++){
+        if(counts[i] > 0){
+            chr[idx] = i;
+            P[idx] = (double)counts[i] / total_chars;
+            codes[idx] = (char*)malloc(32 * sizeof(char));
+            idx++;}
+    }
+    int *indices = (int*)malloc(uniqueNum * sizeof(int));
+    for (int i = 0; i < uniqueNum; i++) indices[i] = i;
+
+    global_P = P;
+    qsort(indices, uniqueNum, sizeof(int), compSwap);
+
+    int *chrSorted = (int*)malloc(uniqueNum * sizeof(int));
+    double *PSorted = (double*)malloc(uniqueNum * sizeof(double));
+    for(int i = 0; i < uniqueNum; i++){
+        chrSorted[i] = chr[indices[i]];
+        PSorted[i] = P[indices[i]];}
+
+    double *Q = (double*)malloc(uniqueNum * sizeof(double));
+    double pr = 0.0;
+    
+    for(int i = 0; i < uniqueNum; i++){
+        Q[i] = pr + PSorted[i] / 2.0;
+        pr += PSorted[i];
+        L[i] = (int)ceil(-log2(PSorted[i])) + 1;}
+
+    for(int i = 0; i < uniqueNum; i++){
+        for(int j = 0; j < L[i]; j++){
+            Q[i] = Q[i] * 2.0;
+            int bit = (int)floor(Q[i]);
+            codes[i][j] = bit ? '1' : '0';
+            
+            if (Q[i] >= 1.0){Q[i] = Q[i] - 1.0;}
+        }
+        codes[i][L[i]] = '\0';
+    }
+    printf("----------------------------------------------------------------------\n");
+    printf("| %-10s | %-20s | %-15s | %-15s |\n", "Symbol", "Pi", "Kod slovo", "Li");
+    printf("----------------------------------------------------------------------\n");
+    for (int i = 0; i < uniqueNum; i++) {
+        if(chrSorted[i] >= 32 && chrSorted[i] <= 126){
+            printf("| %-8c | %-20.6f | %-15s | %-15d |\n", 
+                   (char)chrSorted[i], PSorted[i], codes[i], L[i]);}
+        else{
+            printf("| 0x%02X     | %-20.6f | %-15s | %-15d |\n", 
+                   chrSorted[i], PSorted[i], codes[i], L[i]);}
+    }
+    printf("----------------------------------------------------------------------\n\n");
+
+    double kraft_sum = 0.0;
+    double entropy = 0.0;
+    double avg_len = 0.0;
+
+    for (int i = 0; i < uniqueNum; i++) {
+        kraft_sum += pow(2.0, -L[i]);
+        entropy += PSorted[i] * (-log2(PSorted[i]));
+        avg_len += PSorted[i] * L[i];
+    }
+    double redundancy = avg_len - entropy;
+
+    printf("---------------------------------------------------------------------------------\n");
+    printf("| %-20s | %-20s | %-14s | %-14s |\n", "Nerav Krafta", "Entropy texta", "Av length", "Izbyt koda");
+    printf("---------------------------------------------------------------------------------\n");
+    printf("| %-20.6f | %-20.6f | %-14.6f | %-14.6f |\n", kraft_sum, entropy, avg_len, redundancy);
+    printf("---------------------------------------------------------------------------------\n\n");
+    
+
+    unsigned long long total_bits = 0;
+    int chars_read = 0;
+
+    while((ch = fgetc(fp)) != EOF && chars_read < 100){
+        unsigned char c = (unsigned char)ch;
+        for(int i = 0; i < uniqueNum; i++){
+            if(chrSorted[i] == c){
+                printf("%s", codes[i]);
+                total_bits += L[i];
+                break;}
+        }
+        chars_read++;
+    }
+    printf("\n\n");
+
+    unsigned long long original_bits = chars_read * 8;
+    
+    printf("Length zakod posled: %llu bit\n", total_bits);
+    printf("Length ishod posled(%d byte): %llu bit\n", chars_read, original_bits);
+    
+    if (total_bits > 0) {
+        double compression_ratio = (double)original_bits / total_bits;
+        printf("Koef schatiya: %.4f\n", compression_ratio);
+    }
+
+    for (int i = 0; i < uniqueNum; i++) free(codes[i]);
+    free(codes);
+    free(chr);
+    free(P);
+    free(L);
+    free(Q);
+    free(indices);
+    free(chrSorted);
+    free(PSorted);
     
     return 0;
 }
