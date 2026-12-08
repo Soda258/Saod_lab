@@ -6,6 +6,8 @@
 #define MAX_chr 256
 #define MAX_CODE_LEN 32
 
+unsigned long long counts[MAX_chr] = {0};
+
 int compInd(const void *a, const void *b, double *P){
     int idx1 = *(int*)a;
     int idx2 = *(int*)b;
@@ -28,7 +30,26 @@ int Med(double *P, int L, int R){
     return m;
 }
 
-void Fano(double *P, int L, int R, int k, char **codes, int *Lens){
+int Med2(unsigned long long *srt, int L, int R){
+    long long wes = 0;
+    for (int i = L; i <= R; i++){wes += srt[i];}
+
+    long long sum = 0;
+    int m = L;
+
+    for(int i = L; i <= R; i++){
+        if(sum < (wes + 1) / 2 && sum + srt[i] >= (wes + 1) / 2){
+            m = i;
+            break;}
+        sum += srt[i];
+    }
+
+    if(m == R){m--;}
+    return m;
+}
+
+void Fano(double *P, unsigned long long *srt,
+          int L, int R, int k, char **codes, int *Lens){
     if (L < R){
         int m = Med(P, L, R);
         for(int i = L; i <= m; i++){
@@ -37,14 +58,13 @@ void Fano(double *P, int L, int R, int k, char **codes, int *Lens){
         for(int i = m + 1; i <= R; i++){
             codes[i][k] = '1';
             Lens[i]++;}
-        Fano(P, L, m, k + 1, codes, Lens);
-        Fano(P, m + 1, R, k + 1, codes, Lens);
+        Fano(P, srt, L, m, k + 1, codes, Lens);
+        Fano(P, srt, m + 1, R, k + 1, codes, Lens);
     }
 }
 
 int main(){
     FILE *file;
-    unsigned long long counts[MAX_chr] = {0};
     unsigned long long total_chars = 0;
 
     file = fopen("text.txt", "rb");
@@ -60,7 +80,7 @@ int main(){
     fclose(file);
 
     int uniqueNum = 0;
-    for(int i = 0; i < MAX_chr; i++){if (counts[i] > 0) uniqueNum++;}
+    for(int i = 0; i < MAX_chr; i++){ if (counts[i] > 0) uniqueNum++; }
 
     int *chr = (int*)malloc(uniqueNum * sizeof(int));
     double *P = (double*)malloc(uniqueNum * sizeof(double));
@@ -85,6 +105,7 @@ int main(){
 
     int *chrSorted = (int*)malloc(uniqueNum * sizeof(int));
     double *PSorted = (double*)malloc(uniqueNum * sizeof(double));
+    unsigned long long *srt = (unsigned long long*)malloc(uniqueNum * sizeof(unsigned long long));
     int *LSorted = (int*)malloc(uniqueNum * sizeof(int));
     char **codesSorted = (char**)malloc(uniqueNum * sizeof(char*));
 
@@ -93,6 +114,8 @@ int main(){
         PSorted[i] = P[indices[i]];
         codesSorted[i] = codes[indices[i]];
         LSorted[i] = 0;
+        /* ВАЖНО: частоты в порядке сортировки */
+        srt[i] = counts[chrSorted[i]];
     }
 
     if(uniqueNum == 1){
@@ -100,7 +123,7 @@ int main(){
         LSorted[0] = 1;
         codesSorted[0][1] = '\0';}
     else if(uniqueNum > 1){
-        Fano(PSorted, 0, uniqueNum - 1, 0, codesSorted, LSorted);
+        Fano(PSorted, srt, 0, uniqueNum - 1, 0, codesSorted, LSorted);
         for (int i = 0; i < uniqueNum; i++)
             codesSorted[i][LSorted[i]] = '\0';}
 
@@ -168,6 +191,7 @@ int main(){
     free(indices);
     free(chrSorted);
     free(PSorted);
+    free(srt);
 
     return 0;
 }
